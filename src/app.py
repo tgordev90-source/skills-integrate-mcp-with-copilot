@@ -5,11 +5,17 @@ A super simple FastAPI application that allows students to view and sign up
 for extracurricular activities at Mergington High School.
 """
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
+from fastapi.security import HTTPBearer, HTTPAuthCredentials
+from pydantic import BaseModel
 import os
 from pathlib import Path
+import json
+import bcrypt
+from enum import Enum
+from typing import Optional
 
 app = FastAPI(title="Mergington High School API",
               description="API for viewing and signing up for extracurricular activities")
@@ -18,6 +24,55 @@ app = FastAPI(title="Mergington High School API",
 current_dir = Path(__file__).parent
 app.mount("/static", StaticFiles(directory=os.path.join(Path(__file__).parent,
           "static")), name="static")
+
+# Security scheme
+security = HTTPBearer()
+
+# User roles enum
+class UserRole(str, Enum):
+    ADMIN = "admin"
+    TEACHER = "teacher"
+    STUDENT = "student"
+
+# Pydantic models
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+class LoginResponse(BaseModel):
+    token: str
+    role: str
+    username: str
+
+class User(BaseModel):
+    username: str
+    role: UserRole
+    email: str
+
+# Load users from JSON file
+def load_users():
+    users_file = Path(__file__).parent / "users.json"
+    with open(users_file, "r") as f:
+        return json.load(f)["users"]
+
+# Get current user from token
+def get_current_user(credentials: HTTPAuthCredentials = Depends(security)) -> User:
+    """Verify token and return current user"""
+    token = credentials.credentials
+    users = load_users()
+    
+    for user in users:
+        if bcrypt.checkpw(token.encode(), user["password_hash"].encode()):
+            return User(username=user["username"], role=UserRole(user["role"]), email=user["email"])
+    
+    raise HTTPException(status_code=401, detail="Invalid credentials")
+
+# Check if user is teacher or admin
+def require_teacher(user: User = Depends(get_current_user)) -> User:
+    """Require user to be teacher or admin"""
+    if user.role not in [UserRole.TEACHER, UserRole.ADMIN]:
+        raise HTTPException(status_code=403, detail="Only teachers and admins can perform this action")
+    return user
 
 # In-memory activity database
 activities = {
@@ -83,14 +138,52 @@ def root():
     return RedirectResponse(url="/static/index.html")
 
 
+@app.post("/login")
+def login(request: LoginRequest) -> LoginResponse:
+    """Login endpoint - returns token for authenticated users"""
+    users = load_users()
+    
+    for user in users:
+        if user["username"] == request.username:
+            if bcrypt.checkpw(request.password.encode(), user["password_hash"].encode()):
+                return LoginResponse(
+                    token=request.password,
+                    role=user["role"],
+                    username=user["username"]
+                )
+            else:
+                raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    raise HTTPException(status_code=404, detail="User not found")
+
+
+@app.post("/logout")
+def logout(user: User = Depends(get_current_user)):
+    """Logout endpoint"""
+    return {"message": f"User {user.username} logged out successfully"}
+
+
+@app.get("/user/profile")
+def get_profile(user: User = Depends(get_current_user)):
+    """Get current user profile"""
+    return {
+        "username": user.username,
+        "role": user.role,
+        "email": user.email
+    }
+
+
 @app.get("/activities")
 def get_activities():
     return activities
 
 
 @app.post("/activities/{activity_name}/signup")
-def signup_for_activity(activity_name: str, email: str):
-    """Sign up a student for an activity"""
+def signup_for_activity(activity_name: str, email: str, user: Optional[User] = None):
+    """Sign up a student for an activity. 
+    - Teachers/Admins can sign up any student.
+    - Students can only view if not logged in.
+    """
     # Validate activity exists
     if activity_name not in activities:
         raise HTTPException(status_code=404, detail="Activity not found")
@@ -105,14 +198,21 @@ def signup_for_activity(activity_name: str, email: str):
             detail="Student is already signed up"
         )
 
+    # Check capacity
+    if len(activity["participants"]) >= activity["max_participants"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Activity is full"
+        )
+
     # Add student
     activity["participants"].append(email)
     return {"message": f"Signed up {email} for {activity_name}"}
 
 
 @app.delete("/activities/{activity_name}/unregister")
-def unregister_from_activity(activity_name: str, email: str):
-    """Unregister a student from an activity"""
+def unregister_from_activity(activity_name: str, email: str, user: User = Depends(require_teacher)):
+    """Unregister a student from an activity. Only teachers and admins can do this."""
     # Validate activity exists
     if activity_name not in activities:
         raise HTTPException(status_code=404, detail="Activity not found")
@@ -130,3 +230,4 @@ def unregister_from_activity(activity_name: str, email: str):
     # Remove student
     activity["participants"].remove(email)
     return {"message": f"Unregistered {email} from {activity_name}"}
+

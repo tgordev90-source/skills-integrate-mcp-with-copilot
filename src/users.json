@@ -1,0 +1,22 @@
+{
+  "users": [
+    {
+      "username": "admin",
+      "password_hash": "$2b$12$R9h7cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jKMUi",
+      "role": "admin",
+      "email": "admin@mergington.edu"
+    },
+    {
+      "username": "teacher1",
+      "password_hash": "$2b$12$fK8d7vJ2Nh9pL4mK6xW3Je2Z8aB5cD7eF9gH1iJ3kL5mN7oP9qR1t",
+      "role": "teacher",
+      "email": "teacher1@mergington.edu"
+    },
+    {
+      "username": "teacher2",
+      "password_hash": "$2b$12$sM2bE9f6Gh3iK7lJ1oN5Qe4wT8uV2xY6zA9cB3dE5fG7hI9jK1lM",
+      "role": "teacher",
+      "email": "teacher2@mergington.edu"
+    }
+  ]
+}

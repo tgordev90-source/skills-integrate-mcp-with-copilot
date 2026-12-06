@@ -22,10 +22,116 @@ header {
   background-color: #1a237e;
   color: white;
   border-radius: 5px;
+  position: relative;
 }
 
 header h1 {
   margin-bottom: 10px;
+}
+
+header h2 {
+  font-size: 18px;
+  font-weight: normal;
+}
+
+.user-section {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+}
+
+.user-btn {
+  background-color: white;
+  color: #1a237e;
+  border: 2px solid white;
+  padding: 8px 15px;
+  font-size: 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.user-btn:hover {
+  background-color: #f0f0f0;
+}
+
+.user-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  min-width: 250px;
+  margin-top: 10px;
+  z-index: 100;
+}
+
+.user-info {
+  padding: 15px;
+  border-bottom: 1px solid #ddd;
+}
+
+.user-info p {
+  margin: 5px 0;
+  font-size: 14px;
+  color: #333;
+}
+
+.logout-btn {
+  width: 100%;
+  background-color: #c62828;
+  margin-top: 10px;
+}
+
+.logout-btn:hover {
+  background-color: #b71c1c;
+}
+
+.login-form-container {
+  padding: 15px;
+}
+
+.login-form-container .form-group {
+  margin-bottom: 10px;
+}
+
+.login-form-container label {
+  display: block;
+  margin-bottom: 3px;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.login-form-container input {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.login-form-container button {
+  width: 100%;
+  background-color: #1a237e;
+  color: white;
+  border: none;
+  padding: 8px;
+  font-size: 14px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.login-form-container button:hover {
+  background-color: #3949ab;
+}
+
+.demo-hint {
+  font-size: 12px;
+  color: #666;
+  margin-top: 10px;
+  text-align: center;
 }
 
 main {
@@ -74,7 +180,6 @@ section h3 {
   margin-bottom: 8px;
 }
 
-/* New styles for participants section */
 .participants-container {
   margin-top: 15px;
   padding-top: 12px;
@@ -100,7 +205,6 @@ section h3 {
   justify-content: space-between;
 }
 
-/* Remove the bullet point pseudo-element */
 .participants-section ul li::before {
   display: none;
 }
